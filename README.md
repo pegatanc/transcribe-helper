@@ -17,6 +17,16 @@ Phone camera watches your notebook. iPad shows the next word to write.
 `https://<your-pc>.<your-tailnet>.ts.net/` (iPad) and `.../phone` (phone); `tailscale serve status` prints the address. Real certificate, no warnings, no firewall rule; only your tailnet can reach it.
 Stop sharing with `tailscale serve --https=443 off`.
 
+**Start with Windows:** a scheduled task "Transcribe helper" runs `node server.js` hidden at logon and restarts it if it crashes; output goes to `server.log`. Register it from this folder in PowerShell (no admin needed):
+
+```powershell
+$a = New-ScheduledTaskAction -Execute powershell.exe -WorkingDirectory $PWD -Argument "-NoProfile -WindowStyle Hidden -Command `"node server.js *> server.log`""
+$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable
+Register-ScheduledTask "Transcribe helper" -Action $a -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) -Settings $s -Force
+```
+
+Stop it: `Stop-ScheduledTask "Transcribe helper"`. Remove it: `Unregister-ScheduledTask "Transcribe helper"`.
+
 The iPad only moves forward when the model is confident. Use **Back / Next** to fix it.
 
 ## Test against a recorded clip
