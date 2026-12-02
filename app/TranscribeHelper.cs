@@ -82,7 +82,7 @@ static class App
         return i;
     }
 
-    static Icon MakeIcon(Color c)
+    internal static Icon MakeIcon(Color c)
     {
         var bmp = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bmp))
@@ -91,6 +91,7 @@ static class App
         using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; // grey AA: ClearType fringes colour on a transparent icon
             const int d = 16;
             path.AddArc(1, 1, d, d, 180, 90); path.AddArc(31 - d, 1, d, d, 270, 90);
             path.AddArc(31 - d, 31 - d, d, d, 0, 90); path.AddArc(1, 31 - d, d, d, 90, 90);
