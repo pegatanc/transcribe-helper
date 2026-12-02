@@ -6,6 +6,7 @@
 <title>Next word</title>
 <style>
   body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; height: 100dvh; display: flex; flex-direction: column; }
+  [hidden] { display: none !important; } /* else display:flex below beats the hidden attribute */
   #setup, #show { flex: 1; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; }
   textarea { flex: 1; font-size: 1.3rem; padding: 1rem; border-radius: .6rem; border: 0; }
   button { font-size: 1.4rem; padding: .9rem 1.6rem; border-radius: .6rem; border: 0; background: #2d6cdf; color: #fff; }
@@ -40,11 +41,12 @@
   let s = { words: [] }, editing = false;
 
   $("start").onclick = async () => {
+    if (!$("text").value.trim()) { $("saveErr").textContent = "Paste a paragraph first."; return; }
     const ok = await post("/text", { text: $("text").value }).then((r) => r.ok, () => false);
     $("saveErr").textContent = ok ? "" : "Could not reach the computer. Try again.";
     if (ok) { editing = false; render(); }
   };
-  $("edit").onclick = () => { editing = true; render(); };
+  $("edit").onclick = () => { editing = true; $("text").value = ""; render(); $("text").focus(); };
   $("cancel").onclick = () => { editing = false; render(); };
   $("back").onclick = () => post("/move", { delta: -1 });
   $("next").onclick = () => post("/move", { delta: 1 });
@@ -55,7 +57,6 @@
     $("show").hidden = !has;
     $("cancel").hidden = !(editing && s.words.length);
     if (!has) return;
-    $("text").value ||= s.words.join(" ");
     $("word").textContent = s.words[s.pos] ?? "✓ Done";
     $("after").textContent = s.words.slice(s.pos + 1, s.pos + 4).join(" ");
     $("before").textContent = s.words.slice(Math.max(0, s.pos - 4), s.pos).join(" ");
