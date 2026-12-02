@@ -1,0 +1,5 @@
+node_modules/
+cert/
+.env
+*.mp4
+*.mov

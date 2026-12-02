@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notebook camera</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #000; color: #eee; height: 100dvh; display: flex; flex-direction: column; }
+  video { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+  .bar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; padding: 1rem; }
+  button { font-size: 1.3rem; padding: .8rem 1.4rem; border-radius: .6rem; border: 0; background: #2d6cdf; color: #fff; }
+  button.alt { background: #333; }
+  button.alt[aria-pressed="true"] { background: #e0b000; color: #000; }
+  #status { font-size: .95rem; color: #aaa; }
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div class="bar">
+  <button id="go">Start camera</button>
+  <button id="light" class="alt" aria-pressed="false" hidden>💡 Light</button>
+  <span id="status">Point the camera at your notebook.</span>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const cam = $("cam"), status = $("status"), go = $("go"), light = $("light");
+  const canvas = document.createElement("canvas");
+  const MAX = 1568;   // longest side sent; tested: smaller frames don't answer faster and lower confidence
+  const IN_FLIGHT = 2; // frames being read at once; tested 2 without rate limits, doubles readings per second
+  let running = false, lock = null, loopId = 0, torch = false, opening = null;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const track = () => cam.srcObject?.getVideoTracks()[0];
+  const live = () => track()?.readyState === "live";
+  const keepAwake = async () => { lock = await navigator.wakeLock?.request("screen").catch(() => null); };
+
+  // One shared reopen, so two loops noticing a dead camera don't both open it.
+  function openCam() {
+    opening ??= (async () => {
+      cam.srcObject?.getTracks().forEach((t) => t.stop());
+      cam.srcObject = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
+      });
+      light.hidden = !track().getCapabilities?.().torch; // not every phone/browser exposes the flash
+      if (torch) await setTorch(true);
+    })().finally(() => { opening = null; });
+    return opening;
+  }
+
+  async function setTorch(on) {
+    try {
+      await track().applyConstraints({ advanced: [{ torch: on }] });
+      torch = on;
+    } catch (e) { status.textContent = `Light not available: ${e.message}`; }
+    light.setAttribute("aria-pressed", String(torch));
+  }
+  light.onclick = () => setTorch(!torch);
+
+  // Android drops the wake lock (and sometimes the camera) when the screen locks or the tab is hidden.
+  document.addEventListener("visibilitychange", () => { if (running && !document.hidden) keepAwake(); });
+
+  go.onclick = async () => {
+    if (running) { running = false; go.textContent = "Start camera"; lock?.release(); return; }
+    if (!live()) {
+      try { await openCam(); } catch (e) { status.textContent = `Camera blocked: ${e.message}`; return; }
+    }
+    await keepAwake();
+    running = true;
+    go.textContent = "Stop";
+    const id = ++loopId; // older loops still awaiting a reply see a stale id and exit
+    for (let i = 0; i < IN_FLIGHT; i++) setTimeout(() => loop(id), i * 150); // stagger so frames are spread out
+  };
+
+  async function loop(id) {
+    while (running && id === loopId) {
+      if (document.hidden) { await sleep(500); continue; }
+      if (!live()) {
+        status.textContent = "Camera stopped, reopening…";
+        try { await openCam(); } catch { await sleep(2000); }
+        continue;
+      }
+      const w = cam.videoWidth, h = cam.videoHeight;
+      if (!w) { await sleep(300); continue; }
+      const k = Math.min(1, MAX / Math.max(w, h));
+      canvas.width = Math.round(w * k); canvas.height = Math.round(h * k);
+      canvas.getContext("2d").drawImage(cam, 0, 0, canvas.width, canvas.height);
+      const jpg = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.8)); // snapshot taken at call time
+      if (!jpg) { await sleep(300); continue; }
+      const t0 = performance.now();
+      try {
+        const r = await (await fetch("/frame", { method: "POST", body: jpg, headers: { "content-type": "image/jpeg" } })).json();
+        const total = (performance.now() - t0) / 1000;
+        status.textContent = r.error ? `Error: ${r.error}` : r.waiting ? "Paste the text on the iPad first."
+          : `Word ${r.pos + 1} next · ${total.toFixed(1)}s (AI ${(r.ms / 1000).toFixed(1)}s) · ${r.confidence}`;
+        if (r.waiting || r.error) await sleep(2000);
+      } catch (e) {
+        status.textContent = `No connection to the computer: ${e.message}`;
+        await sleep(2000);
+      }
+    }
+  }
+</script>
+</body>
+</html>

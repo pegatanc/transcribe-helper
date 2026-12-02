@@ -1,0 +1,12 @@
+{
+  "name": "transcribe-helper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "bench": "node bench.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  }
+}

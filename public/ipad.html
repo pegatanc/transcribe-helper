@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next word</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; height: 100dvh; display: flex; flex-direction: column; }
+  #setup, #show { flex: 1; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; }
+  textarea { flex: 1; font-size: 1.3rem; padding: 1rem; border-radius: .6rem; border: 0; }
+  button { font-size: 1.4rem; padding: .9rem 1.6rem; border-radius: .6rem; border: 0; background: #2d6cdf; color: #fff; }
+  button.alt { background: #333; }
+  #word { flex: 1; display: grid; place-items: center; font-size: clamp(4rem, 14vw, 10rem); font-weight: 700; text-align: center; }
+  #after { text-align: center; font-size: 2rem; color: #888; min-height: 2.5rem; }
+  #before { text-align: center; font-size: 1.2rem; color: #555; min-height: 1.5rem; }
+  .row { display: flex; gap: 1rem; justify-content: center; align-items: center; }
+  #status { color: #888; font-size: 1rem; }
+  #status.bad { color: #f77; }
+</style>
+</head>
+<body>
+<div id="setup">
+  <textarea id="text" placeholder="Paste the paragraph you want to copy / Pega el párrafo que quieres copiar"></textarea>
+  <div class="row"><button class="alt" id="cancel" hidden>Cancel</button><button id="start">Start</button><span id="saveErr"></span></div>
+</div>
+<div id="show" hidden>
+  <div id="before"></div>
+  <div id="word"></div>
+  <div id="after"></div>
+  <div class="row">
+    <button class="alt" id="back">◀ Back</button>
+    <span id="count"></span>
+    <button class="alt" id="next">Next ▶</button>
+  </div>
+  <div class="row"><span id="status">Waiting for phone…</span> <button class="alt" id="edit">New text</button></div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const post = (url, data) => fetch(url, { method: "POST", body: JSON.stringify(data) });
+  let s = { words: [] }, editing = false;
+
+  $("start").onclick = async () => {
+    const ok = await post("/text", { text: $("text").value }).then((r) => r.ok, () => false);
+    $("saveErr").textContent = ok ? "" : "Could not reach the computer. Try again.";
+    if (ok) { editing = false; render(); }
+  };
+  $("edit").onclick = () => { editing = true; render(); };
+  $("cancel").onclick = () => { editing = false; render(); };
+  $("back").onclick = () => post("/move", { delta: -1 });
+  $("next").onclick = () => post("/move", { delta: 1 });
+
+  function render() {
+    const has = s.words.length > 0 && !editing;
+    $("setup").hidden = has;
+    $("show").hidden = !has;
+    $("cancel").hidden = !(editing && s.words.length);
+    if (!has) return;
+    $("text").value ||= s.words.join(" ");
+    $("word").textContent = s.words[s.pos] ?? "✓ Done";
+    $("after").textContent = s.words.slice(s.pos + 1, s.pos + 4).join(" ");
+    $("before").textContent = s.words.slice(Math.max(0, s.pos - 4), s.pos).join(" ");
+    $("count").textContent = `${Math.min(s.pos + 1, s.words.length)} / ${s.words.length}`;
+    const age = s.seen ? Math.round((Date.now() - s.seen) / 1000) : null;
+    $("status").className = s.error || age === null || age > 10 ? "bad" : "";
+    $("status").textContent = s.error ? `Error: ${s.error}`
+      : age === null ? "Waiting for phone…"
+      : `Camera ${age}s ago · ${(s.ms / 1000).toFixed(1)}s read · ${s.conf}`;
+  }
+  new EventSource("/events").onmessage = (e) => { s = JSON.parse(e.data); render(); };
+  setInterval(render, 1000);
+</script>
+</body>
+</html>
