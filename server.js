@@ -28,7 +28,7 @@ const send = () => {
   const msg = `data: ${JSON.stringify(state)}\n\n`;
   for (const c of clients) c.write(msg);
 };
-setInterval(() => { for (const c of clients) c.write(": ping\n\n"); }, 15000); // keep iPad Safari's stream open
+setInterval(() => { for (const c of clients) c.write(": ping\n\n"); }, 15000); // keep Safari's (and other browsers') stream open
 
 const body = (req, limit = 10e6) => new Promise((ok, fail) => {
   const parts = [];
@@ -45,7 +45,7 @@ const page = (f) => (req, res) => {
 const json = (res, obj, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); };
 
 const routes = {
-  "GET /": page("public/ipad.html"),
+  "GET /": page("public/display.html"),
   "GET /phone": page("public/phone.html"),
   "GET /events": (req, res) => {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
@@ -102,6 +102,6 @@ https.createServer({ key: fs.readFileSync("cert/key.pem"), cert: fs.readFileSync
   const lan = nics.filter(([name]) => /wi-?fi|wlan|ethernet/i.test(name) && !/vethernet/i.test(name));
   const ips = (lan.length ? lan : nics).flatMap(([, a]) => a).filter((i) => i.family === "IPv4" && !i.internal).map((i) => i.address);
   console.log(`model: ${MODEL}`);
-  for (const ip of ips) console.log(`iPad:  https://${ip}:${PORT}/\nPhone: https://${ip}:${PORT}/phone`);
+  for (const ip of ips) console.log(`Display: https://${ip}:${PORT}/\nPhone:   https://${ip}:${PORT}/phone`);
   console.log("Both devices must be on this Wi-Fi. Accept the certificate warning once on each.");
 });

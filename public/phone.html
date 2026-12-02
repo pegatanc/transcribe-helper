@@ -89,7 +89,7 @@
       try {
         const r = await (await fetch("/frame", { method: "POST", body: jpg, headers: { "content-type": "image/jpeg" } })).json();
         const total = (performance.now() - t0) / 1000;
-        status.textContent = r.error ? `Error: ${r.error}` : r.waiting ? "Paste the text on the iPad first."
+        status.textContent = r.error ? `Error: ${r.error}` : r.waiting ? "Paste the text on the second device first."
           : `Word ${r.pos + 1} next · ${total.toFixed(1)}s (AI ${(r.ms / 1000).toFixed(1)}s) · ${r.confidence}`;
         if (r.waiting || r.error) await sleep(2000);
       } catch (e) {

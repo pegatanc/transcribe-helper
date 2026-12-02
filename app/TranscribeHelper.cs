@@ -48,7 +48,7 @@ static class App
             iconOff = MakeIcon(Color.FromArgb(130, 130, 130));
 
             var menu = new ContextMenuStrip();
-            var open = Item(menu, "Open iPad page", delegate { OpenUrl(BaseUrl()); });
+            var open = Item(menu, "Open display page", delegate { OpenUrl(BaseUrl()); });
             open.Font = new Font(open.Font, FontStyle.Bold);
             Item(menu, "Copy phone link", delegate { Clipboard.SetText(BaseUrl() + "phone"); Balloon("Phone link copied."); });
             menu.Items.Add(new ToolStripSeparator());

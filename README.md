@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Copy a paragraph by hand without losing your place.</b><br>
-  Your phone watches the notebook. Your iPad shows the next word to write.
+  Your phone watches the notebook. A second device (tablet, laptop, another phone) shows the next word to write.
 </p>
 
 <p align="center">
@@ -22,11 +22,11 @@
 <table>
   <tr>
     <th width="50%">📱 What the phone sees</th>
-    <th width="50%">📺 What the iPad shows</th>
+    <th width="50%">📺 What the second device shows</th>
   </tr>
   <tr>
     <td><img src="docs/handwriting.jpg" alt="Messy pencil cursive: Find the time taken from"></td>
-    <td><img src="docs/ipad.png" alt="iPad page showing the next word, taken, in large letters"></td>
+    <td><img src="docs/display.png" alt="Display page showing the next word, taken, in large letters"></td>
   </tr>
   <tr>
     <td align="center"><sub>Real frame from a test clip: pencil, cursive, hand in the way.</sub></td>
@@ -37,10 +37,10 @@
 ## ✨ Features
 
 - **Reads messy cursive** in English and Spanish, from any angle, even with your hand in the frame.
-- **Fast**: about **0.2 s** per reading, two photos in flight, so the iPad keeps up with your pen.
+- **Fast**: about **0.2 s** per reading, two photos in flight, so the display keeps up with your pen.
 - **Never jumps backwards on its own.** It only moves forward when it's confident; **Back / Next** fix it by hand.
 - **Free by default**: uses Jev's free tier, no API key, no account.
-- **No app to install on the phone or iPad**: both are just web pages.
+- **No app to install on the phone or second device**: both are just web pages.
 - **Flashlight button** on the phone page for dim rooms.
 - **Windows tray app** that runs everything, with a settings window and *Start with Windows*.
 
@@ -51,7 +51,7 @@ flowchart LR
     P["📱 Phone<br/>camera page"] -- "photo of the notebook<br/>(1568 px JPEG, 2 in flight)" --> S["💻 Windows PC<br/>server.js"]
     S -- "photo + numbered words<br/>one Choice question" --> J["🧠 Jev<br/>decision model"]
     J -- "“the copy ends after word 3”<br/>+ probability" --> S
-    S -- "live update (SSE)" --> I["📺 iPad<br/>next-word page"]
+    S -- "live update (SSE)" --> I["📺 Second device<br/>next-word page"]
 ```
 
 The app doesn't transcribe your handwriting. It asks [Jev](https://typesafe.ai), a *decision* model, one multiple-choice question per photo: **"Which word does the handwritten copy end after?"** The options are the words around your current position, plus *nothing written yet* and *hand is hiding it*. Jev answers with a probability for each, so the app can hold still when it's unsure. Because you already supplied the paragraph, the exact next word, accents included, always comes from your text, never from a guess.
@@ -62,13 +62,13 @@ The app doesn't transcribe your handwriting. It asks [Jev](https://typesafe.ai),
 
 | Seconds | 0–2 | 3–5 | 6–7 | 8–9 | 10–11 | 12–13 | 14+ |
 |---|---|---|---|---|---|---|---|
-| **iPad shows** | Find | the | time | taken | from | the | sample |
+| **Display shows** | Find | the | time | taken | from | the | sample |
 
 All seven words appeared in order, with **median 201 ms**, max 462 ms per reading, at **$0** cost. Two misses, both harmless: one word showed about half a second early, and once, while the hand covered the line, Jev said "nothing written", which the forward-only rule ignored.
 
 ## 🚀 Quick start
 
-**You need:** a Windows PC with [Node.js](https://nodejs.org) 24, plus a phone and an iPad on the same network (or on [Tailscale](https://tailscale.com)).
+**You need:** a Windows PC with [Node.js](https://nodejs.org) 24, plus a phone and a second device with a browser (tablet, laptop, another phone) on the same network (or on [Tailscale](https://tailscale.com)).
 
 ```powershell
 git clone https://github.com/pegatanc/transcribe-helper
@@ -78,9 +78,9 @@ app\build.cmd                      # builds "Transcribe Helper.exe" (uses the C#
 & ".\Transcribe Helper.exe"        # green T appears in the tray; the server is running
 ```
 
-1. **iPad:** open the iPad page (tray icon → *Open iPad page*), paste your paragraph, tap **Start**.
+1. **Second device:** open the display page (tray icon → *Open display page*), paste your paragraph, tap **Start**.
 2. **Phone:** open the phone page (tray icon → *Copy phone link*), tap **Start camera**, point it at the notebook.
-3. Write. The iPad follows along.
+3. Write. The display follows along.
 
 > [!TIP]
 > No tray app? `npm start` runs just the server and prints both addresses.
@@ -102,7 +102,7 @@ Phones only allow the camera on HTTPS pages, so the server makes its own certifi
 
 Right-click the **T** in the hidden-icons area:
 
-- **Open iPad page**, **Copy phone link**
+- **Open display page**, **Copy phone link**
 - **Start / Stop / Restart server**: green = running, grey = stopped; restarts itself after a crash
 - **Settings…**
   - **Model**: Jev free · Jev with a TypeSafe key · Claude Opus
@@ -137,9 +137,9 @@ node test.js                                                 # checks the forwar
 ## 📁 Project layout
 
 ```
-server.js          HTTPS server: pages, photo intake, live updates to the iPad
+server.js          HTTPS server: pages, photo intake, live updates to the display
 recognize.js       asks Jev (or Claude) how far the copy has got; forward-only position logic
-public/ipad.html   next-word display, paste box, Back / Next
+public/display.html  next-word display, paste box, Back / Next
 public/phone.html  camera, flashlight, sends photos
 app/               Windows tray app (C#, built with app\build.cmd)
 bench.js, test.js  clip replay and logic check
