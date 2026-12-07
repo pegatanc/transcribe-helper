@@ -82,6 +82,10 @@ app\build.cmd                      # builds "Transcribe Helper.exe" (uses the C#
 2. **Phone:** open the phone page (tray icon → *Copy phone link*), tap **Start camera**, point it at the notebook.
 3. Write. The display follows along.
 
+### Android camera app
+
+The [native Android companion](android/README.md) replaces the phone camera web page. The iPad or second device still uses the display page, and the Windows server is unchanged.
+
 > [!TIP]
 > No tray app? `npm start` runs just the server and prints both addresses.
 

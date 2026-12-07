@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Transcribe Camera</string>
+    <style name="Theme.Notebook" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#B6F4E6</item>
+        <item name="android:windowBackground">#131921</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:statusBarColor">#131921</item>
+        <item name="android:navigationBarColor">#131921</item>
+    </style>
+</resources>
