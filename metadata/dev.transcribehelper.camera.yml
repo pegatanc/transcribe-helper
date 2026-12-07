@@ -1,0 +1,13 @@
+Categories:
+  - Writing
+License: LicenseRef-Unspecified
+SourceCode: https://github.com/pegatanc/transcribe-helper
+IssueTracker: https://github.com/pegatanc/transcribe-helper/issues
+Name: Transcribe Camera
+Summary: Stream your notebook camera to Transcribe Helper
+Description: |
+  Use your Android phone as the notebook camera for Transcribe Helper. Connect to your PC, preview the notebook, and start reading. The display stays on your tablet or computer.
+
+  Includes a flashlight and ultra-wide capture on supported cameras. Requires the Transcribe Helper server and a trusted HTTPS connection.
+CurrentVersion: 0.2.0
+CurrentVersionCode: 2
